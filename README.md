@@ -37,6 +37,8 @@ nginx_repository:
   signed_by: https://nginx.org/keys/nginx_signing.key
 ```
 
+- First remove any other entry for the same repository from `/etc/apt/sources.list.d/`. Two entries
+  with different keys, or on Ubuntu one with and one without a key, make every apt command fail.
 - An nginx that is already installed is not replaced when you add a repository.
 - Every run refreshes the apt cache while a repository is set.
 - The role installs `python3-debian` on the server, which Ansible needs to manage the repository.
@@ -85,8 +87,11 @@ The version for ansible-core 2.21 changes the following:
 | `nginx_service_enabled` | the default is the boolean `true` instead of the string `'yes'`; same effect |
 | `nginx_config` | the default allows TLS 1.2 and 1.3 instead of 1.0, 1.1 and 1.2 |
 | `nginx_service_state: stopped` | nginx stays stopped; a changed configuration used to start it again |
+| handler `nginx_restart` | does nothing while `nginx_service_state` is `stopped`, also when your own tasks notify it |
 
-The role never removes a package source that an earlier run added to a server.
+The role never removes a package source that an earlier run added to a server. If that source was
+nginx.org, delete its file, such as `/etc/apt/sources.list.d/nginx_org_packages_ubuntu.list`, before
+you set `nginx_repository` for nginx.org.
 
 Tests
 -----
