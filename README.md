@@ -48,6 +48,8 @@ nginx_repository:
   Check mode cannot do that, so `--check` fails on a server that does not have it yet.
 - The nginx.org package has no `sites-enabled` and no `snippets` directory. It serves what is in
   `conf.d`.
+- The nginx.org service needs `/bin/kill` to stop cleanly. A minimal Debian without it needs the
+  package `procps`; a normal installation has it.
 
 ### nginx_snippets
 
