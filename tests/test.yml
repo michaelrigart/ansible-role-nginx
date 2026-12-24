@@ -1,3 +1,45 @@
-- hosts: all
+---
+- name: Test the role
+  hosts: all
+  become: true
   roles:
-    - { role: ../../ansible-role-nginx, become: true }
+    - role: '{{ playbook_dir | dirname }}'
+  post_tasks:
+    - name: Read the service
+      ansible.builtin.systemd_service:
+        name: nginx
+        enabled: true
+      check_mode: true
+      changed_when: false
+      register: service
+
+    - name: Check the service
+      ansible.builtin.assert:
+        that:
+          - service.status.UnitFileState == 'enabled'
+          - service.status.ActiveState == ('inactive' if nginx_service_state == 'stopped' else 'active')
+
+    - name: Read the loaded configuration
+      ansible.builtin.command: nginx -T
+      check_mode: false
+      changed_when: false
+      register: configuration
+
+    - name: Check the TLS versions
+      ansible.builtin.assert:
+        that: "'ssl_protocols TLSv1.2 TLSv1.3;' in configuration.stdout_lines | map('trim') | list"
+
+    - name: Check the default site
+      ansible.builtin.uri:
+        url: http://localhost
+      check_mode: false
+      when: nginx_service_state != 'stopped'
+
+    - name: Check the site of the snippet
+      ansible.builtin.uri:
+        url: http://localhost:8080
+        status_code: 204
+      check_mode: false
+      when:
+        - nginx_service_state != 'stopped'
+        - nginx_snippets | length > 0

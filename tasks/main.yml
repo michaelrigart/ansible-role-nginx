@@ -1,15 +1,25 @@
 ---
 
-- include: package.yml
+- name: Refuse the removed PPA variables
+  ansible.builtin.assert:
+    that:
+      - nginx_ppa is not defined
+      - nginx_ppa_key is not defined
+    fail_msg: nginx_ppa and nginx_ppa_key were removed, use nginx_repository instead (see the README).
+    quiet: true
+  tags: always
+
+- name: Install nginx
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- include: configuration.yml
+- name: Configure nginx
+  ansible.builtin.import_tasks: configuration.yml
   tags: configuration
 
-- name: start/stop nginx service
-  service:
+- name: Start/stop nginx service
+  ansible.builtin.service:
     name: nginx
     state: '{{ nginx_service_state }}'
     enabled: '{{ nginx_service_enabled }}'
   tags: service
-
