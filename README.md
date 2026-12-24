@@ -38,6 +38,7 @@ nginx_repository:
 ```
 
 - An nginx that is already installed is not replaced when you add a repository.
+- Every run refreshes the apt cache while a repository is set.
 - The role installs `python3-debian` on the server, which Ansible needs to manage the repository.
   Check mode cannot do that, so `--check` fails on a server that does not have it yet.
 - The nginx.org package has no `sites-enabled` and no `snippets` directory. It serves what is in

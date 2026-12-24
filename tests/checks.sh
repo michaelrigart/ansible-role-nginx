@@ -46,6 +46,12 @@ refuses() {
   fi
 }
 
+comes_from() {
+  version=$(dpkg-query --show --showformat='${Version}' nginx)
+  apt-cache madison nginx | grep -F " $version " | grep -F "$1" \
+    || fail "$title: nginx $version does not come from $1"
+}
+
 main_pid() {
   systemctl show --property MainPID --value nginx
 }
@@ -60,8 +66,8 @@ apt-get update
 refuses 'use nginx_repository instead' 'nginx_ppa' -e nginx_ppa=ppa:nginx/stable
 refuses 'use nginx_repository instead' 'empty nginx_ppa_key, configuration only' \
   -e nginx_ppa_key= --tags configuration
-refuses 'suites' 'incomplete nginx_repository' \
-  -e '{"nginx_repository": {"uris": "https://nginx.org/packages/debian"}}'
+refuses "has no attribute 'suites'" 'incomplete nginx_repository' \
+  -e '{"nginx_repository": {"uris": "u", "components": "c", "signed_by": "s"}}'
 
 succeeds 'defaults'
 changes_nothing 'defaults, second run'
@@ -69,14 +75,17 @@ changes_nothing 'defaults, check mode' --check
 
 # shellcheck source=/dev/null
 . /etc/os-release
-case ${vars_file:+extra-}$ID in
-  extra-*) host=nginx.org ;;
-  ubuntu) host=ubuntu.com ;;
-  debian) host=debian.org ;;
-esac
-version=$(dpkg-query --show --showformat='${Version}' nginx)
-apt-cache madison nginx | grep -F " $version " | grep -F "$host" \
-  || fail "nginx $version does not come from $host"
+if [ -n "$vars_file" ]; then
+  comes_from nginx.org
+  apt-get purge --yes nginx
+  rm /var/lib/apt/lists/nginx.org_*
+  succeeds 'repository already added, but unknown to the apt cache'
+  comes_from nginx.org
+elif [ "$ID" = ubuntu ]; then
+  comes_from ubuntu.com
+else
+  comes_from debian.org
+fi
 
 pid=$(main_pid)
 succeeds 'snippet as a single path' -e nginx_snippets=conf.d/test.conf

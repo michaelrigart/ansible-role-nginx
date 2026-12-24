@@ -118,14 +118,16 @@ root.
 - [ ] **Step 1: the test.** `tests/repository.yml` sets `uris` to
   `https://nginx.org/packages/<ubuntu|debian>` and `suites` to the release name, both from
   `ansible_facts`, `components: nginx` and `signed_by: https://nginx.org/keys/nginx_signing.key`.
-  `tests/checks.sh` gets a run, next to the refused ones, with only `uris` in `nginx_repository`: it
-  fails, its output contains `suites`, and there is no `nginx` command afterwards.
+  `tests/checks.sh` gets a run, next to the refused ones, with `nginx_repository` lacking only
+  `suites`: it fails with `has no attribute 'suites'`, and there is no `nginx` command afterwards.
 - [ ] **Step 2: see it fail.** `tests/converge.sh debian:13 tests/repository.yml` fails at that run:
   the role ignores the variable and succeeds.
 - [ ] **Step 3: the role.** Add `nginx_repository: {}`. Before the `apt` task, a
   `deb822_repository` task named `nginx` with the four keys and `install_python_debian: true`, when
-  `nginx_repository | length > 0`, registered as `nginx_repository_result`. The `apt` task's
-  `cache_valid_time` is `0` when that result changed, else `3600`.
+  `nginx_repository | length > 0`. The `apt` task's `cache_valid_time` is `0` under the same
+  condition, else `3600` (the spec's decision 1). Its test, after the source of the version: nginx is
+  purged, nginx.org's lists are deleted from `/var/lib/apt/lists`, and a run installs nginx from
+  nginx.org again.
 - [ ] **Step 4:** `tests/lint.sh` and all four `tests/converge.sh` combinations pass. Commit:
   "Support an extra package repository".
 
@@ -178,7 +180,8 @@ root.
 | an added task that always changes | `changed=0` of the second run |
 | an added task that changes only in check mode | `changed=0` of the `--check` run |
 | nginx.org as the default `nginx_repository` | the source of the version, without a vars file |
-| a fixed `cache_valid_time: 3600` | the source of the version, with nginx.org |
+| a fixed `cache_valid_time: 3600` | the source after the lists were deleted |
+| the cache refreshed only when the repository task changed | the source after the lists were deleted |
 | the repository task skipped when a key is missing | the incomplete `nginx_repository` |
 | `loop` instead of `with_items` | the single path |
 | nested lists filtered out of `with_items` | the snippet put back |

@@ -9,12 +9,11 @@
     signed_by: '{{ nginx_repository.signed_by }}'
     install_python_debian: true
   when: nginx_repository | length > 0
-  register: nginx_repository_result
 
 - name: Install the nginx package
   ansible.builtin.apt:
     name: '{{ nginx_package }}'
     state: present
     update_cache: true
-    cache_valid_time: '{{ 0 if nginx_repository_result is changed else 3600 }}'
+    cache_valid_time: '{{ 0 if nginx_repository | length > 0 else 3600 }}'
   notify: nginx_restart
