@@ -104,8 +104,8 @@ The other variables keep their names, defaults and meaning.
 
 - `include` becomes `import_tasks`, which keeps the tags working on the tasks inside. Modules get
   their full names and modes are quoted.
-- The snippets loop becomes `loop` with `flatten(levels=1)`. `with_items` flattened one level by
-  itself, so a playbook that joins two lists of snippets keeps working.
+- The snippets task keeps `with_items`. It is not deprecated and passes lint, and it also accepts a
+  single path or a list of lists, which `loop` does not.
 - The handler keeps the exact name `nginx_restart`, with that one line exempt from the lint rule on
   capitals. A `listen` alias would satisfy the rule, but a play that defines its own `nginx_restart`
   to replace the role's would then run both.
@@ -129,8 +129,9 @@ The other variables keep their names, defaults and meaning.
      reports `changed=0`;
   3. nginx is active and enabled and answers 200 on port 80, `nginx -T` shows `TLSv1.2 TLSv1.3`,
      and the installed version comes from the expected source;
-  4. a run that adds a snippet, given as a nested list, restarts nginx through the handler, and the
-     snippet's own `server` answers on port 8080;
+  4. a run that adds a snippet, given as a single path, restarts nginx through the handler, and the
+     snippet's own `server` answers on port 8080; the same snippet as a nested list gives
+     `changed=0`;
   5. a run with a changed setting and `nginx_service_state: stopped` leaves nginx inactive;
   6. no output contains `[DEPRECATION WARNING]`.
 - Each check is proved once by breaking what it guards and seeing it fail.
@@ -156,6 +157,7 @@ section also says that the role never removes a package source an earlier run ad
 - **`apt_repository` with a hand-placed key:** deprecated, so it fails the second done-when.
 - **A symlink `tests/roles/<name>` to the repository root:** `ansible-lint` follows it without end
   and crashes.
+- **`loop` for the snippets:** it needs extra filters to accept what `with_items` accepts.
 - **Molecule:** another dependency and its own configuration, for what one short script does.
 - **Containers without systemd:** simpler, but they would test a service path servers do not use.
 
