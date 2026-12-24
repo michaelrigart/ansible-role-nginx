@@ -1,20 +1,20 @@
 ---
 
-- name: set nginx configuration file
-  template:
+- name: Set nginx configuration file
+  ansible.builtin.template:
     src: nginx.conf.j2
     dest: '{{ nginx_path }}/nginx.conf'
     owner: root
     group: root
-    mode: 0644
+    mode: '0644'
   notify: nginx_restart
 
-- name: set nginx snippets
-  copy:
+- name: Set nginx snippets
+  ansible.builtin.copy:
     src: '{{ item }}'
-    dest: '{{ nginx_path}}/{{ item }}'
+    dest: '{{ nginx_path }}/{{ item }}'
     owner: root
     group: root
-    mode: 0644
+    mode: '0644'
   notify: nginx_restart
   with_items: '{{ nginx_snippets }}'

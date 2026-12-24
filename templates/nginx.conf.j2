@@ -3,7 +3,7 @@
 {% endfor %}
 
 
-{% for section, options in nginx_config.iteritems() if not section == 'main' %}
+{% for section, options in nginx_config.items() if not section == 'main' %}
 {{ section }} {
 {% for param in options %}
   {{ param }}
