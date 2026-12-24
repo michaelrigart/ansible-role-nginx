@@ -5,16 +5,19 @@
   roles:
     - role: '{{ playbook_dir | dirname }}'
   post_tasks:
-    - name: Read the services
-      ansible.builtin.service_facts:
+    - name: Read the service
+      ansible.builtin.systemd_service:
+        name: nginx
+        enabled: true
+      check_mode: true
+      changed_when: false
+      register: service
 
     - name: Check the service
       ansible.builtin.assert:
         that:
-          - service.status == 'enabled'
-          - (service.state == 'running') == (nginx_service_state != 'stopped')
-      vars:
-        service: "{{ ansible_facts.services['nginx.service'] }}"
+          - service.status.UnitFileState == 'enabled'
+          - (service.status.ActiveState == 'active') == (nginx_service_state != 'stopped')
 
     - name: Read the loaded configuration
       ansible.builtin.command: nginx -T

@@ -60,6 +60,8 @@ apt-get update
 refuses 'use nginx_repository instead' 'nginx_ppa' -e nginx_ppa=ppa:nginx/stable
 refuses 'use nginx_repository instead' 'empty nginx_ppa_key, configuration only' \
   -e nginx_ppa_key= --tags configuration
+refuses 'suites' 'incomplete nginx_repository' \
+  -e '{"nginx_repository": {"uris": "https://nginx.org/packages/debian"}}'
 
 succeeds 'defaults'
 changes_nothing 'defaults, second run'

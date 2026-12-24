@@ -1,5 +1,6 @@
 ---
 
+nginx_repository: {}
 nginx_package: 'nginx'
 nginx_path: '/etc/nginx'
 nginx_service_state: 'started'
