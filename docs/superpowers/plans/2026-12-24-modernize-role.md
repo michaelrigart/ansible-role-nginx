@@ -174,7 +174,7 @@ root.
 | the default spelled `nginx_snippet` again | the run with the defaults |
 | the old `ssl_protocols` line | the TLS assertion |
 | `nginx_service_enabled: false` | the enabled assertion |
-| the `sites-enabled` include gone | port 80 |
+| the `sites-enabled` include gone | port 80, without a vars file |
 | an added task that always changes | `changed=0` of the second run |
 | an added task that changes only in check mode | `changed=0` of the `--check` run |
 | nginx.org as the default `nginx_repository` | the source of the version, without a vars file |
@@ -188,16 +188,19 @@ root.
 | an added `apt_repository` task | the deprecation check |
 | `mode: 0644` without quotes | `tests/lint.sh` |
 
-- [ ] **Step 2:** the full set on the final commit: `tests/lint.sh` and the four combinations.
-
 ### Task 7: The pull request
 
 **Files:** the status lines of the spec and this plan.
 
-**Depends on:** Tasks 1 to 6, the final review and the pre-merge review.
+**Depends on:** Tasks 1 to 6 and the final branch review, with its fixes committed.
 
-- [ ] **Step 1:** push `feat/modernize` by name and open the PR against `master`.
-- [ ] **Step 2:** on the PR's last commit, see job `lint` and all four `converge` jobs run and turn
-  green. A failure is fixed here, with a new pre-merge review.
-- [ ] **Step 3:** if Actions is disabled, or the token cannot open the PR, park that step with its
+- [ ] **Step 1:** set both statuses to `Implemented` and cite the PR by the number it will get, one
+  above the repository's highest issue or PR number. Commit. This is the final commit.
+- [ ] **Step 2:** on that commit, `tests/lint.sh` and all four `tests/converge.sh` combinations pass,
+  and the pre-merge review approves.
+- [ ] **Step 3:** push `feat/modernize` by name and open the PR against `master`. If it got another
+  number, correct the two lines and repeat step 2 and the push.
+- [ ] **Step 4:** on the PR's last commit, see job `lint` and all four `converge` jobs run and turn
+  green. A fix made here is a new final commit: repeat step 2, push, and look again.
+- [ ] **Step 5:** if Actions is disabled, or the token cannot open the PR, park that step with its
   exact command, as the mandate says.
