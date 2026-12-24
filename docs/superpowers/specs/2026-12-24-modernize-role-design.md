@@ -78,8 +78,9 @@ Tests and the README come on top.
   `components` and `signed_by`. All four are required when it is set. They go unchanged to
   `ansible.builtin.deb822_repository`, which also installs `python3-debian`
   (`install_python_debian: true`).
-- When that task changes something, the package task refreshes the apt cache at once instead of
-  trusting one up to an hour old. Otherwise the first run would install the distribution's nginx.
+- While `nginx_repository` is set, the package task refreshes the apt cache on every run instead of
+  trusting one up to an hour old (decision 1 below). Otherwise a run could install the
+  distribution's nginx.
 - `state: present` stays: an nginx that is already installed is not replaced when a repository is
   added. The README says so.
 - The role's first task stops the run when `nginx_ppa` or `nginx_ppa_key` is defined and names
@@ -128,7 +129,8 @@ The other variables keep their names, defaults and meaning.
   2. a run with the role's defaults succeeds (plus the vars file, for nginx.org), and a second one
      reports `changed=0`;
   3. nginx is active and enabled and answers 200 on port 80, `nginx -T` shows `TLSv1.2 TLSv1.3`,
-     and the installed version comes from the expected source;
+     and the installed version comes from the expected source, for nginx.org also when the
+     repository was already added but the apt cache does not know it yet;
   4. a run that adds a snippet, given as a single path, restarts nginx through the handler, and the
      snippet's own `server` answers on port 8080; the same snippet as a nested list gives
      `changed=0`;
@@ -175,3 +177,17 @@ section also says that the role never removes a package source an earlier run ad
   names it.
 - **CI depends on nginx.org and the distribution mirrors.** An outage there turns a PR red without a
   fault in the role; running the job again is the remedy.
+
+## Decisions made without you
+
+1. **When the apt cache is refreshed.** The signed design refreshed it only when the repository task
+   changed something. If a first run adds the repository and then fails before the refresh, for
+   example on a network error, the next run sees no change, trusts the old cache and installs the
+   distribution's nginx, while reporting success. A test reproduced this on Debian 13.
+   - *Options:* refresh on every run while `nginx_repository` is set; or keep the design and warn in
+     the README.
+   - *Taken:* refresh on every run. It costs one `apt update` per run on those servers, does not
+     count as a change, and needs less code. Servers without `nginx_repository` still trust a cache
+     up to an hour old.
+   - *To reverse:* in `tasks/package.yml`, make `cache_valid_time` depend on the repository task's
+     result again, and drop the test step named above.
