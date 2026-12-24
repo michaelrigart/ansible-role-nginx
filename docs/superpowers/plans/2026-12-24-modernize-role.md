@@ -1,6 +1,6 @@
 # Modernize the nginx role: implementation plan
 
-**Status:** In progress
+**Status:** Implemented in https://github.com/michaelrigart/ansible-role-nginx/pull/1
 
 **Goal:** the role installs and configures nginx on Ubuntu 24.04 and Debian 13 with ansible-core
 2.21, proved by real runs in CI.

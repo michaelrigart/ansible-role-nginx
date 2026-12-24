@@ -1,6 +1,6 @@
 # Modernize the nginx role
 
-**Status:** In progress
+**Status:** Implemented in https://github.com/michaelrigart/ansible-role-nginx/pull/1
 **Sign-off:** Michaël Rigart, 2026-12-24: "I follow your recommendations"
 **Branch:** `feat/modernize`
 **Size:** about 120 lines of non-test code, added plus deleted: the six role YAML files, one
