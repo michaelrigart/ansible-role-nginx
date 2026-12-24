@@ -59,9 +59,9 @@ root.
   ansible_connection=local ansible_python_interpreter=/usr/bin/python3`. `tests/test.yml` applies
   the role as `'{{ playbook_dir | dirname }}'`. Its `post_tasks` run after the handlers and are
   read-only, with `check_mode: false` where they run a command. They assert:
-  - `nginx.service` is `enabled`, and `running`, or not running when `nginx_service_state` is
+  - `nginx.service` is `enabled`, and `active`, or `inactive` when `nginx_service_state` is
     `stopped`;
-  - `nginx -T` prints `ssl_protocols TLSv1.2 TLSv1.3;`;
+  - `nginx -T` prints the line `ssl_protocols TLSv1.2 TLSv1.3;`;
   - unless stopped: port 80 answers 200, and port 8080 answers 204 when `nginx_snippets` is not
     empty.
 - [ ] **Step 2: `tests/checks.sh`.** It waits up to 60 seconds for systemd, runs `apt-get update` so
@@ -80,7 +80,8 @@ root.
      after another, a run with `-e nginx_service_state=stopped` succeeds.
 
   Every run's output is searched for `[DEPRECATION WARNING]`.
-- [ ] **Step 3: the other files.** The container is `--privileged`, mounts the repository read-only
+- [ ] **Step 3: the other files.** The image gets a `/bin/kill` that calls the shell's own `kill` where
+  it has none: nginx.org's unit stops nginx with it, and minimal Debian lacks it. The container is `--privileged`, mounts the repository read-only
   at `/role`, and its name ends in the script's process id, so several can run side by side.
 - [ ] **Step 4: see it fail.** Run `tests/lint.sh` and `tests/converge.sh debian:13`.
   Expected: both fail on `ansible.builtin.include`, which was removed.
@@ -175,6 +176,7 @@ root.
 | the assert moved to the end of `tasks/main.yml` | `changed=0` of a refused run |
 | the default spelled `nginx_snippet` again | the run with the defaults |
 | the old `ssl_protocols` line | the TLS assertion |
+| the `ssl_protocols` line commented out | the TLS assertion |
 | `nginx_service_enabled: false` | the enabled assertion |
 | the `sites-enabled` include gone | port 80, without a vars file |
 | an added task that always changes | `changed=0` of the second run |
@@ -190,6 +192,7 @@ root.
 | `suites` made optional | the incomplete `nginx_repository` |
 | the handler reloads instead of restarting | the main PID |
 | the handler without its `when` | the stopped run |
+| the image without `/bin/kill`, with nginx.org | the stopped run |
 | an added `apt_repository` task | the deprecation check |
 | `mode: 0644` without quotes | `tests/lint.sh` |
 

@@ -17,7 +17,7 @@
       ansible.builtin.assert:
         that:
           - service.status.UnitFileState == 'enabled'
-          - (service.status.ActiveState == 'active') == (nginx_service_state != 'stopped')
+          - service.status.ActiveState == ('inactive' if nginx_service_state == 'stopped' else 'active')
 
     - name: Read the loaded configuration
       ansible.builtin.command: nginx -T
@@ -27,7 +27,7 @@
 
     - name: Check the TLS versions
       ansible.builtin.assert:
-        that: "'ssl_protocols TLSv1.2 TLSv1.3;' in configuration.stdout"
+        that: "'ssl_protocols TLSv1.2 TLSv1.3;' in configuration.stdout_lines | map('trim') | list"
 
     - name: Check the default site
       ansible.builtin.uri:
