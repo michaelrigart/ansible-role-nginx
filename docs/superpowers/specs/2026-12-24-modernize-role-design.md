@@ -16,6 +16,8 @@ Tests and the README come on top.
 - **Your choices, as answered on 2026-12-24:** nginx comes from the distribution, with an optional
   extra repository; the two PPA variables stop the run with a message; the default TLS versions
   become 1.2 and 1.3; CI also runs the role on both systems.
+- **One fix you have not seen yet:** with `nginx_service_state: stopped`, today's restart handler
+  starts nginx again at the end of the run. It no longer does.
 - **Needs nothing from you** between sign-off and the PR.
 
 ## Mandate
@@ -36,13 +38,16 @@ Tests and the README come on top.
   [ansible-core 2.21.7](https://pypi.org/project/ansible-core/2.21.7/),
   [ansible-lint 26.11.1](https://pypi.org/project/ansible-lint/26.11.1/),
   [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) pinned to
-  commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, and the Docker images `ubuntu:24.04` and
-  `debian:13`. On a server, only where `nginx_repository` is set: the distribution's
-  `python3-debian`. No Ansible collection.
+  commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, the Docker images `ubuntu:24.04` and
+  `debian:13`, in them the distribution's `systemd`, `systemd-sysv`, `python3-venv` and
+  `ca-certificates`, and nginx from `https://nginx.org/packages/` with the key
+  `https://nginx.org/keys/nginx_signing.key`. What these pull in themselves is included. On a
+  server, only where `nginx_repository` is set: the distribution's `python3-debian`. No Ansible
+  collection.
 - **Pre-authorised actions.** None.
 - **Decisions I expect to make without you.**
   1. A lint rule objects to something that is public, such as a handler or variable name: I keep
-     the public name working and satisfy the rule beside it, never by renaming alone.
+     the name and exempt that one line from that one rule.
   2. A systemd container behaves differently on GitHub's runner than here: I adapt the test setup,
      not the role, and keep the same checks.
   3. A pinned version is withdrawn or broken: I take the nearest patch release of the same minor
@@ -77,8 +82,9 @@ Tests and the README come on top.
   trusting one up to an hour old. Otherwise the first run would install the distribution's nginx.
 - `state: present` stays: an nginx that is already installed is not replaced when a repository is
   added. The README says so.
-- A first task in `tasks/package.yml` stops the run when `nginx_ppa` or `nginx_ppa_key` is defined
-  and names `nginx_repository` as the replacement.
+- The role's first task stops the run when `nginx_ppa` or `nginx_ppa_key` is defined and names
+  `nginx_repository` as the replacement. It is tagged `always`, so `--tags configuration` does not
+  skip it.
 
 ### Public interface
 
@@ -89,7 +95,7 @@ Tests and the README come on top.
 | `nginx_snippets` | now has its default, `[]`; the misspelled `nginx_snippet` never did anything |
 | `nginx_service_enabled` | default is the boolean `true` instead of the string `'yes'` |
 | `nginx_config`, key `http` | `ssl_protocols TLSv1.2 TLSv1.3;`, nothing else |
-| handler `nginx_restart` | still answers to that name; its title becomes `Restart nginx` |
+| handler `nginx_restart` | same name; does nothing when `nginx_service_state` is `stopped` |
 | tags `package`, `configuration`, `service` | unchanged |
 
 The other variables keep their names, defaults and meaning.
@@ -97,9 +103,14 @@ The other variables keep their names, defaults and meaning.
 ### Tasks, handler, metadata
 
 - `include` becomes `import_tasks`, which keeps the tags working on the tasks inside. Modules get
-  their full names, modes are quoted, `with_items` becomes `loop`.
-- The handler is titled `Restart nginx` and has `listen: nginx_restart`, so playbooks that notify
-  the old name keep working.
+  their full names and modes are quoted.
+- The snippets loop becomes `loop` with `flatten(levels=1)`. `with_items` flattened one level by
+  itself, so a playbook that joins two lists of snippets keeps working.
+- The handler keeps the exact name `nginx_restart`, with that one line exempt from the lint rule on
+  capitals. A `listen` alias would satisfy the rule, but a play that defines its own `nginx_restart`
+  to replace the role's would then run both.
+- The handler is skipped when `nginx_service_state` is `stopped`. Handlers run last, so it would
+  otherwise undo the service task.
 - `meta/main.yml`: `galaxy_tags` replaces `categories`, `min_ansible_version` is `'2.21'` (the
   version under test; `install_python_debian` itself needs 2.20), the platforms are Ubuntu `noble`
   and Debian `trixie`, and the description no longer mentions a PPA.
@@ -111,14 +122,17 @@ The other variables keep their names, defaults and meaning.
 - `tests/converge.sh <image> [vars-file]` builds a small image with systemd and ansible-core, starts
   it as a privileged container and runs the playbook inside it. The same script runs locally and in
   CI. `tests/repository.yml` is the vars file for the nginx.org repository.
-- Each run checks:
-  1. a run with `nginx_ppa` set fails with the message, before anything is installed;
-  2. the first run succeeds and the second reports `changed=0`;
-  3. nginx is active and enabled, and answers 200 on port 80;
-  4. a snippet copied to `conf.d` is live, by a `server` of its own on port 8080;
-  5. `nginx -T` shows `TLSv1.2 TLSv1.3`, and the version comes from the expected source;
-  6. a changed setting restarts nginx through the handler;
-  7. no output contains `[DEPRECATION WARNING]`.
+- For each system and source the script runs these steps on one fresh container:
+  1. `nginx_ppa` alone, and `nginx_ppa_key` alone with `--tags configuration`, each fail with the
+     message and change nothing;
+  2. a run with the role's defaults succeeds (plus the vars file, for nginx.org), and a second one
+     reports `changed=0`;
+  3. nginx is active and enabled and answers 200 on port 80, `nginx -T` shows `TLSv1.2 TLSv1.3`,
+     and the installed version comes from the expected source;
+  4. a run that adds a snippet, given as a nested list, restarts nginx through the handler, and the
+     snippet's own `server` answers on port 8080;
+  5. a run with a changed setting and `nginx_service_state: stopped` leaves nginx inactive;
+  6. no output contains `[DEPRECATION WARNING]`.
 - Each check is proved once by breaking what it guards and seeing it fail.
 
 ### CI
@@ -132,7 +146,7 @@ are pinned to a commit, Python packages to a version.
 
 It describes the new source, lists every variable, shows the nginx.org repository as an example,
 names the supported systems and has a short "Upgrading" section with the interface table above. That
-section also says that the role does not remove a PPA an earlier run added to a server.
+section also says that the role never removes a package source an earlier run added to a server.
 
 ## Rejected alternatives
 
@@ -154,5 +168,8 @@ section also says that the role does not remove a PPA an earlier run added to a 
 - **Dynamic modules:** the default configuration has never included `modules-enabled`, so modules
   from `nginx-extras` are installed but not loaded. Left as it is; you can add the `include` line
   through `nginx_config`.
+- **Check mode on a fresh server** fails at the repository task when `nginx_repository` is set and
+  `python3-debian` is not installed yet: the module cannot install it in check mode. The README
+  names it.
 - **CI depends on nginx.org and the distribution mirrors.** An outage there turns a PR red without a
   fault in the role; running the job again is the remedy.
