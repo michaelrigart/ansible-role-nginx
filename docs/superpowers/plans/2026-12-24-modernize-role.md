@@ -194,13 +194,13 @@ root.
 
 **Depends on:** Tasks 1 to 6 and the final branch review, with its fixes committed.
 
-- [ ] **Step 1:** set both statuses to `Implemented` and cite the PR by the number it will get, one
-  above the repository's highest issue or PR number. Commit. This is the final commit.
-- [ ] **Step 2:** on that commit, `tests/lint.sh` and all four `tests/converge.sh` combinations pass,
-  and the pre-merge review approves.
-- [ ] **Step 3:** push `feat/modernize` by name and open the PR against `master`. If it got another
-  number, correct the two lines and repeat step 2 and the push.
+- [ ] **Step 1:** the pre-merge review approves the branch. Push `feat/modernize` by name and open the
+  PR against `master`. If the token cannot open it, park that with its exact command, as the mandate
+  says; both statuses then stay `In progress`.
+- [ ] **Step 2:** set both statuses to `Implemented`, citing the PR's URL, and commit. This is the
+  final commit.
+- [ ] **Step 3:** on the final commit, `tests/lint.sh` and all four `tests/converge.sh` combinations
+  pass and the pre-merge review approves. Push it.
 - [ ] **Step 4:** on the PR's last commit, see job `lint` and all four `converge` jobs run and turn
-  green. A fix made here is a new final commit: repeat step 2, push, and look again.
-- [ ] **Step 5:** if Actions is disabled, or the token cannot open the PR, park that step with its
-  exact command, as the mandate says.
+  green. A fix made here is a new final commit: repeat step 3 and look again. If Actions is
+  disabled, park enabling it.
