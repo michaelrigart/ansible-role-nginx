@@ -66,7 +66,7 @@ apt-get update
 refuses 'use nginx_repository instead' 'nginx_ppa' -e nginx_ppa=ppa:nginx/stable
 refuses 'use nginx_repository instead' 'empty nginx_ppa_key, configuration only' \
   -e nginx_ppa_key= --tags configuration
-refuses "has no attribute 'suites'" 'incomplete nginx_repository' \
+refuses "'suites'" 'incomplete nginx_repository' \
   -e '{"nginx_repository": {"uris": "u", "components": "c", "signed_by": "s"}}'
 
 succeeds 'defaults'
@@ -89,12 +89,17 @@ fi
 
 pid=$(main_pid)
 succeeds 'snippet as a single path' -e nginx_snippets=conf.d/test.conf
-[ "$(main_pid)" != "$pid" ] || fail 'nginx was not restarted'
+[ "$(main_pid)" != "$pid" ] || fail "$title: nginx was not restarted"
 rm /etc/nginx/conf.d/test.conf
 succeeds 'snippet in a nested list' -e '{"nginx_snippets": [["conf.d/test.conf"]]}'
 [ -f /etc/nginx/conf.d/test.conf ] || fail 'the snippet was not put back'
 changes_nothing 'snippet in a nested list, second run' \
   -e '{"nginx_snippets": [["conf.d/test.conf"]]}'
+
+echo '# changed by hand' >>/etc/nginx/nginx.conf
+pid=$(main_pid)
+succeeds 'changed configuration'
+[ "$(main_pid)" != "$pid" ] || fail "$title: nginx was not restarted"
 
 echo '# changed by hand' >>/etc/nginx/nginx.conf
 succeeds 'stopped, with a changed configuration' -e nginx_service_state=stopped

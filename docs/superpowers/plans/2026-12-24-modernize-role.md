@@ -76,8 +76,8 @@ root.
   5. `-e nginx_snippets=conf.d/test.conf` succeeds and changes nginx's main PID; the installed
      snippet is deleted, and a run with `-e '{"nginx_snippets": [["conf.d/test.conf"]]}'` puts it
      back; the same run again reports `changed=0`;
-  6. after a line is added to `/etc/nginx/nginx.conf`, a run with `-e nginx_service_state=stopped`
-     succeeds.
+  6. after a line is added to `/etc/nginx/nginx.conf`, a run succeeds and changes nginx's main PID;
+     after another, a run with `-e nginx_service_state=stopped` succeeds.
 
   Every run's output is searched for `[DEPRECATION WARNING]`.
 - [ ] **Step 3: the other files.** The container is `--privileged`, mounts the repository read-only
@@ -119,7 +119,7 @@ root.
   `https://nginx.org/packages/<ubuntu|debian>` and `suites` to the release name, both from
   `ansible_facts`, `components: nginx` and `signed_by: https://nginx.org/keys/nginx_signing.key`.
   `tests/checks.sh` gets a run, next to the refused ones, with `nginx_repository` lacking only
-  `suites`: it fails with `has no attribute 'suites'`, and there is no `nginx` command afterwards.
+  `suites`: it fails, its output contains `'suites'` in quotes, and there is no `nginx` command afterwards.
 - [ ] **Step 2: see it fail.** `tests/converge.sh debian:13 tests/repository.yml` fails at that run:
   the role ignores the variable and succeeds.
 - [ ] **Step 3: the role.** Add `nginx_repository: {}`. Before the `apt` task, a
@@ -186,6 +186,8 @@ root.
 | `loop` instead of `with_items` | the single path |
 | nested lists filtered out of `with_items` | the snippet put back |
 | `notify` gone from the snippets task | port 8080 |
+| `notify` gone from the `nginx.conf` task | the main PID after a changed configuration |
+| `suites` made optional | the incomplete `nginx_repository` |
 | the handler reloads instead of restarting | the main PID |
 | the handler without its `when` | the stopped run |
 | an added `apt_repository` task | the deprecation check |

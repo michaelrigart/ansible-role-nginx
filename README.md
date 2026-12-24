@@ -12,6 +12,9 @@ Requirements
 - ansible-core 2.21 or later
 - Ubuntu 24.04 (noble) or Debian 13 (trixie) on the server
 
+Check mode needs a server on which nginx is installed. On a new one `--check` fails, because it does
+not install the package that the later tasks need.
+
 Role Variables
 --------------
 
