@@ -1,7 +1,7 @@
 # Modernize the nginx role
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michaël Rigart, 2026-12-24: "I follow your recommendations"
 **Branch:** `feat/modernize`
 **Size:** about 120 lines of non-test code, added plus deleted: the six role YAML files, one
 template line and the workflow. It rests on a throwaway build of the role that ran on both systems.
