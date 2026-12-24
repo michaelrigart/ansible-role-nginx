@@ -71,10 +71,11 @@ root.
      afterwards;
   2. a run with the defaults (and the vars file, here and below) succeeds;
   3. the same run again, and once more with `--check`, both report `changed=0`;
-  4. the installed version is one that `apt-cache madison nginx` lists from `nginx.org` when a vars
-     file is given, and one it does not list from there when none is;
-  5. `-e nginx_snippets=conf.d/test.conf` succeeds and changes nginx's main PID; then
-     `-e '{"nginx_snippets": [["conf.d/test.conf"]]}'` reports `changed=0`;
+  4. `apt-cache madison nginx` lists the installed version from the expected host: `nginx.org` when a
+     vars file is given, else `ubuntu.com` or `debian.org` by the image's `ID`; no match is a failure;
+  5. `-e nginx_snippets=conf.d/test.conf` succeeds and changes nginx's main PID; the installed
+     snippet is deleted, and a run with `-e '{"nginx_snippets": [["conf.d/test.conf"]]}'` puts it
+     back; the same run again reports `changed=0`;
   6. after a line is added to `/etc/nginx/nginx.conf`, a run with `-e nginx_service_state=stopped`
      succeeds.
 
@@ -83,7 +84,7 @@ root.
   at `/role`, and its name ends in the script's process id, so several can run side by side.
 - [ ] **Step 4: see it fail.** Run `tests/lint.sh` and `tests/converge.sh debian:13`.
   Expected: both fail on `ansible.builtin.include`, which was removed.
-- [ ] **Step 5:** `shellcheck tests/*.sh` is clean. Commit: "Test the role for real in containers".
+- [ ] **Step 5:** commit: "Test the role for real in containers".
 
 ### Task 2: The role on the distribution's nginx
 
@@ -150,7 +151,8 @@ root.
 
 - [ ] **Step 1:** write what the spec's README section and Risks name for it: the source, the
   supported systems, every variable with its default, the nginx.org example, how to run the tests,
-  and "Upgrading".
+  and "Upgrading". Beside `nginx_repository` it says that an nginx that is already installed is not
+  replaced when a repository is added.
 - [ ] **Step 2:** every variable in `defaults/main.yml` is in the README, and the example equals
   `tests/repository.yml`. Commit: "Describe the modernized role".
 
@@ -160,19 +162,42 @@ root.
 
 **Depends on:** Tasks 1 to 3.
 
-- [ ] **Step 1:** make one copy of the repository per change below, outside the checkout, and see
-  the named check fail in each. Record the results for the PR.
+- [ ] **Step 1:** make one copy of the repository per change below, under `.superpowers/mutants/` in
+  the checkout (never tracked), and see the named check fail in each, for the named reason. Record
+  the results for the PR, then remove the copies.
 
 | Change | Fails at |
 |---|---|
 | the assert without `tags: always` | the refused `nginx_ppa_key` |
 | the assert without `nginx_ppa` | the refused `nginx_ppa` |
+| the assert moved to the end of `tasks/main.yml` | `changed=0` of a refused run |
 | the default spelled `nginx_snippet` again | the run with the defaults |
 | the old `ssl_protocols` line | the TLS assertion |
-| `notify` gone from the snippets task | the main PID |
+| `nginx_service_enabled: false` | the enabled assertion |
+| the `sites-enabled` include gone | port 80 |
+| an added task that always changes | `changed=0` of the second run |
+| an added task that changes only in check mode | `changed=0` of the `--check` run |
+| nginx.org as the default `nginx_repository` | the source of the version, without a vars file |
+| a fixed `cache_valid_time: 3600` | the source of the version, with nginx.org |
+| the repository task skipped when a key is missing | the incomplete `nginx_repository` |
 | `loop` instead of `with_items` | the single path |
+| nested lists filtered out of `with_items` | the snippet put back |
+| `notify` gone from the snippets task | port 8080 |
+| the handler reloads instead of restarting | the main PID |
 | the handler without its `when` | the stopped run |
-| a fixed `cache_valid_time: 3600` (nginx.org) | the source of the version |
 | an added `apt_repository` task | the deprecation check |
+| `mode: 0644` without quotes | `tests/lint.sh` |
 
 - [ ] **Step 2:** the full set on the final commit: `tests/lint.sh` and the four combinations.
+
+### Task 7: The pull request
+
+**Files:** the status lines of the spec and this plan.
+
+**Depends on:** Tasks 1 to 6, the final review and the pre-merge review.
+
+- [ ] **Step 1:** push `feat/modernize` by name and open the PR against `master`.
+- [ ] **Step 2:** on the PR's last commit, see job `lint` and all four `converge` jobs run and turn
+  green. A failure is fixed here, with a new pre-merge review.
+- [ ] **Step 3:** if Actions is disabled, or the token cannot open the PR, park that step with its
+  exact command, as the mandate says.
