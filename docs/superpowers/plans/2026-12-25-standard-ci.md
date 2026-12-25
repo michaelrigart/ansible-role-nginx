@@ -16,7 +16,8 @@ step 4, signed in `609a894`
 
 - Today's workflow has four jobs: two images, each with the distribution's nginx and with nginx.org. The
   standard workflow passes only the image, so `run.sh` runs both scenarios, each in a new container:
-  `cases.sh` starts by checking that a refused run leaves nginx uninstalled.
+  `cases.sh` starts by checking that a refused run leaves nginx uninstalled. Today no failed job stops
+  another, so the second scenario also runs when the first one fails.
 - `tests/repository.yml` holds variables, not a playbook, so it moves to `tests/vars/`.
 - The test image installs only ansible-core, with `tests/requirements.txt` as the constraints file, now
   that this file also pins ansible-lint and cryptography.
@@ -33,7 +34,8 @@ step 4, signed in `609a894`
 ## Review focus
 
 1. A check that fails only in the nginx.org scenario: `run.sh` exits non-zero. (Task 2)
-2. A check that fails only in the first scenario: a passing second one does not hide it. (Task 2)
+2. A check that fails only in the first scenario: the second one still runs to its end, and `run.sh`
+   exits non-zero. (Task 2)
 3. A failed or interrupted run leaves no container behind. (Task 2)
 
 ## Task 1: The shared lint files
@@ -57,18 +59,23 @@ workflow still names the old paths until Task 3 replaces it; only the finished b
 
 **Files:** rename `tests/converge.sh` to `tests/run.sh` and `tests/checks.sh` to `tests/cases.sh`
 
-**Interfaces:** produces `tests/run.sh <image>`, exit 0 only when every check passes in both scenarios.
-Without an image it prints `usage: tests/run.sh <image>` and fails.
+**Interfaces:** produces `tests/run.sh <image>`, which always runs both scenarios and exits 0 only when
+every check passes in both. An interrupt stops it at once. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
 - [ ] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
 - [ ] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
-  it starts a container, runs `cases.sh` in it and removes it, also after a failure.
+  it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A trap
+  removes it when the script is interrupted or ends early.
 - [ ] **Step 3:** `tests/run.sh ubuntu:24.04` and `tests/run.sh debian:13`: `All checks passed.` twice each,
   exit 0. The container has ansible-core 2.21.7 and no ansible-lint.
-- [ ] **Step 4:** Break the origin check for nginx.org in `cases.sh`: the first scenario passes, `run.sh`
-  exits non-zero. Break the one for the distribution instead: non-zero too. No `nginx-role-*` container is
-  left either time. Restore. Without an argument: usage, non-zero.
-- [ ] **Step 5:** Commit: `Run both scenarios from one test script`
+- [ ] **Step 4:** Break the origin check for nginx.org in `cases.sh`: the first scenario passes and `run.sh`
+  exits non-zero. Break the one for the distribution instead: the first scenario fails, the second still
+  ends with `All checks passed.`, and `run.sh` exits non-zero. Restore. Without an argument: usage,
+  non-zero.
+- [ ] **Step 5:** Send an interrupt to `run.sh` and its children while `cases.sh` runs, once in each
+  scenario: it exits 130 and starts nothing more. After every run of steps 3 to 5, no container of that
+  run is left.
+- [ ] **Step 6:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
 
