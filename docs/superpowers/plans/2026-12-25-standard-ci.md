@@ -2,8 +2,9 @@
 
 **Goal:** the nginx role runs the standard CI of the aliases role and is ready to publish from a tag.
 
-**Architecture:** `ci.yml` calls only `tests/lint.sh` and `tests/run.sh <image>`. `run.sh` builds the
-systemd image and runs `cases.sh` in a new container for each of the role's two scenarios.
+**Architecture:** `ci.yml` calls only `tests/lint.sh` and `tests/run.sh <image>`. `run.sh` calls
+`converge.sh`, which stays as it was, once for each of the role's two scenarios. That script builds the
+systemd image and runs `cases.sh` in a new container.
 
 **Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 step 4, signed in `609a894`
@@ -22,7 +23,7 @@ step 4, signed in `609a894`
 - Today's lint has no profile, so it runs every default rule. The shared `.ansible-lint` sets the profile
   `production`, which leaves out `args`, `complexity`, `event-query`, `loop-var-prefix` and `run-once`.
   That file has to be the same in all roles, so `run.sh` also runs today's command, without a settings
-  file.
+  file, and fails on a deprecation warning in its output, as today.
 - The test image installs only ansible-core, with `tests/requirements.txt` as the constraints file, now
   that this file also pins ansible-lint and cryptography.
 
@@ -63,28 +64,27 @@ workflow still names the old paths until Task 3 replaces it; only the finished b
 
 **Depends on:** Task 1 (`tests/vars/repository.yml`, the `Dockerfile`)
 
-**Files:** rename `tests/converge.sh` to `tests/run.sh` and `tests/checks.sh` to `tests/cases.sh`
+**Files:** create `tests/run.sh`; modify `tests/converge.sh`; rename `tests/checks.sh` to `tests/cases.sh`
 
-**Interfaces:** produces `tests/run.sh <image>`, which always runs both scenarios and exits 0 only when
-every check passes in both. An interrupt stops it at once. Without an image it prints
+**Interfaces:** produces `tests/run.sh <image>`, which always lints and runs both scenarios, and exits 0
+only when all of that passes. An interrupt stops it. Without an image it prints
 `usage: tests/run.sh <image>` and fails.
 
-- [x] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
-- [x] **Step 2:** `run.sh` first runs `ansible-lint --strict --offline --config-file /dev/null` and
-  remembers a failure. It builds the image once. For no vars file and then for `tests/vars/repository.yml`
-  it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A
-  container that does not start, or cannot be removed, is a failure too and does not stop the other
-  scenario. A trap removes the container when the script is interrupted or ends early.
-- [x] **Step 3:** Without an argument: usage, non-zero. `shellcheck` passes on all three scripts.
-- [x] **Step 4:** Shown in local containers on `debian:13`: with the origin check for nginx.org broken, the
-  first scenario ends with `All checks passed.`, `run.sh` exits 1 and leaves no container. With the one
-  for the distribution broken, the second scenario still starts and runs. An interrupt during the first
-  scenario: exit 130, nothing more is started and no container of that run is left. With a stand-in for
-  `docker` that fails or hangs on a chosen call: a failed start, check or removal in either scenario
-  gives a non-zero exit after both have run, and an interrupt in either gives 130 and a removal. With a
-  mistyped module parameter in `tasks/package.yml`, or `strategy: free` in `tests/test.yml`, `lint.sh`
-  passes and `run.sh` fails.
-- [x] **Step 5:** Commit: `Run both scenarios from one test script`
+- [x] **Step 1:** Rename `checks.sh`, byte for byte. In `converge.sh <image> [vars-file]` only that name
+  and the shell change (`bash`, like the other scripts on the host).
+- [x] **Step 2:** `run.sh` runs `ansible-lint --strict --offline --config-file /dev/null`, then
+  `converge.sh` without a vars file and with `tests/vars/repository.yml`. It remembers a failure and goes
+  on, as the independent jobs of today do.
+- [x] **Step 3:** With a stand-in for `docker` that fails or hangs on a chosen call: a failed build, start,
+  check or removal in one scenario does not stop the other, and the exit is non-zero. An interrupt in
+  either scenario gives 130, starts nothing more and leaves no container. A failed lint and a deprecation
+  warning in its output give a non-zero exit too.
+- [x] **Step 4:** With a mistyped module parameter in `tasks/package.yml`, or `strategy: free` in
+  `tests/test.yml`, `lint.sh` passes and `run.sh` fails. On the unchanged role both pass.
+- [x] **Step 5:** In local containers on `debian:13`, with an earlier form of `run.sh`: with the origin
+  check for nginx.org broken, the first scenario ended with `All checks passed.` and `run.sh` exited 1.
+  Without an argument: usage, non-zero. `shellcheck` passes on all scripts.
+- [x] **Step 6:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
 
@@ -97,8 +97,8 @@ every check passes in both. An interrupt stops it at once. Without an image it p
   `michaelrigart.nginx` in the example and describe `tests/lint.sh` and `tests/run.sh <image>`.
 - [x] **Step 3:** Galaxy's importer 0.4.45, in scratch, loads the role without an error or a lint warning,
   with the namespace `michaelrigart` in its metadata. Galaxy's server takes the name `nginx` from the
-  repository's name. No tracked file outside `docs` names `MichaelRigart.`, `converge.sh`,
-  `checks.sh` or `requirements-lint.txt`.
+  repository's name. No tracked file outside `docs` names `MichaelRigart.`, `checks.sh` or
+  `requirements-lint.txt`.
 - [x] **Step 4:** `tests/lint.sh` passes, and the four shared files have the same git ids and modes as in
   aliases.
 - [x] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
