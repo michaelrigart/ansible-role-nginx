@@ -67,13 +67,16 @@ every check passes in both. An interrupt stops it at once. Without an image it p
 
 - [x] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
 - [x] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
-  it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A trap
-  removes it when the script is interrupted or ends early.
+  it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A
+  container that does not start, or cannot be removed, is a failure too and does not stop the other
+  scenario. A trap removes the container when the script is interrupted or ends early.
 - [x] **Step 3:** Without an argument: usage, non-zero. `shellcheck` passes on all three scripts.
 - [x] **Step 4:** Shown in local containers on `debian:13`: with the origin check for nginx.org broken, the
   first scenario ends with `All checks passed.`, `run.sh` exits 1 and leaves no container. With the one
   for the distribution broken, the second scenario still starts and runs. An interrupt during the first
-  scenario: exit 130, nothing more is started and no container of that run is left.
+  scenario: exit 130, nothing more is started and no container of that run is left. With a stand-in for
+  `docker` that fails or hangs on a chosen call: a failed start, check or removal in either scenario
+  gives a non-zero exit after both have run, and an interrupt in either gives 130 and a removal.
 - [x] **Step 5:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
