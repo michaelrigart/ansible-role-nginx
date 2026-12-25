@@ -28,7 +28,9 @@ step 4, signed in `609a894`
   `origin/feat/standard-ci` in aliases (its `main` once merged) byte for byte, file modes included.
 - `tasks`, `handlers`, `templates` and `defaults` do not change. If a test shows that the role is at
   fault, it is parked with the cause.
-- Docker images and containers are named `nginx-role-*`; one test container runs at a time.
+- Docker images and containers are named `nginx-role-*`.
+- The role tests run on GitHub only, decided by Michael on 2026-12-25 during the build. What was already
+  shown in local containers by then is named in its step.
 - Nothing in this plan pushes a tag.
 
 ## Review focus
@@ -60,22 +62,19 @@ workflow still names the old paths until Task 3 replaces it; only the finished b
 **Files:** rename `tests/converge.sh` to `tests/run.sh` and `tests/checks.sh` to `tests/cases.sh`
 
 **Interfaces:** produces `tests/run.sh <image>`, which always runs both scenarios and exits 0 only when
-every check passes in both. An interrupt stops it at once. Without an image it prints `usage: tests/run.sh <image>` and fails.
+every check passes in both. An interrupt stops it at once. Without an image it prints
+`usage: tests/run.sh <image>` and fails.
 
 - [x] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
 - [x] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
   it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A trap
   removes it when the script is interrupted or ends early.
-- [x] **Step 3:** `tests/run.sh ubuntu:24.04` and `tests/run.sh debian:13`: `All checks passed.` twice each,
-  exit 0. The container has ansible-core 2.21.7 and no ansible-lint.
-- [x] **Step 4:** Break the origin check for nginx.org in `cases.sh`: the first scenario passes and `run.sh`
-  exits non-zero. Break the one for the distribution instead: the first scenario fails, the second still
-  ends with `All checks passed.`, and `run.sh` exits non-zero. Restore. Without an argument: usage,
-  non-zero.
-- [x] **Step 5:** Send an interrupt to `run.sh` and its children while `cases.sh` runs, once in each
-  scenario: it exits 130 and starts nothing more. After every run of steps 3 to 5, no container of that
-  run is left.
-- [x] **Step 6:** Commit: `Run both scenarios from one test script`
+- [x] **Step 3:** Without an argument: usage, non-zero. `shellcheck` passes on all three scripts.
+- [x] **Step 4:** Shown in local containers on `debian:13`: with the origin check for nginx.org broken, the
+  first scenario ends with `All checks passed.`, `run.sh` exits 1 and leaves no container. With the one
+  for the distribution broken, the second scenario still starts and runs. An interrupt during the first
+  scenario: exit 130, nothing more is started and no container of that run is left.
+- [x] **Step 5:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
 
@@ -99,8 +98,11 @@ every check passes in both. An interrupt stops it at once. Without an image it p
 **Depends on:** Tasks 1 to 3, the final review and the pre-merge approval
 
 - [ ] **Step 1:** Open the pull request with the table below and a link to the spec. `lint`, both `role`
-  jobs and `ci` are green; `publish` is skipped.
-- [ ] **Step 2:** It stays on hold until the `publish` job of the aliases tag `v1.0.0` is green and the
+  jobs and `ci` are green, with `All checks passed.` twice in each `role` job; `publish` is skipped.
+- [ ] **Step 2:** Push one commit that breaks the origin check for the distribution in `cases.sh`. Both
+  `role` jobs and `ci` turn red, and the second scenario still ends with `All checks passed.` Then put the
+  branch back on the reviewed head with a lease, and wait for green.
+- [ ] **Step 3:** It stays on hold until the `publish` job of the aliases tag `v1.0.0` is green and the
   shared files still equal those on the `main` of aliases.
 
 ## Old and new
