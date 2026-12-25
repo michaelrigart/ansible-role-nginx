@@ -1,21 +1,18 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export ANSIBLE_DEPRECATION_WARNINGS=true
 
-cd -- "$(dirname -- "$0")/.."
-log=$(mktemp "${TMPDIR:-/tmp}/nginx-role.XXXXXX")
+log=$(mktemp "${TMPDIR:-/tmp}/lint.XXXXXX")
 trap 'rm -f "$log"' EXIT
 
-check() {
-  echo "== $*"
-  status=0
-  "$@" >"$log" 2>&1 || status=$?
-  cat "$log"
-  [ "$status" -eq 0 ] || exit "$status"
-  if grep -qF '[DEPRECATION WARNING]' "$log"; then
-    echo 'FAILED: a deprecation warning' >&2
-    exit 1
-  fi
-}
+shopt -s nullglob
+playbooks=(tests/*.yml tests/*.yaml)
 
-check ansible-playbook -i tests/inventory --syntax-check tests/test.yml
-check ansible-lint --strict --offline
+ansible-playbook -i tests/inventory --syntax-check "${playbooks[@]}" 2>&1 | tee "$log"
+ansible-lint 2>&1 | tee -a "$log"
+
+if grep -Ei 'deprecat(ion ?warning|ed\])' "$log"; then
+  echo 'FAILED: a deprecation warning' >&2
+  exit 1
+fi

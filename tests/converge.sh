@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 set -eu
 
 image=$1
@@ -11,4 +11,4 @@ docker build --quiet --tag "$tag" --build-arg "IMAGE=$image" "$root/tests"
 trap 'docker rm --force --volumes "$name" >/dev/null' EXIT
 trap 'exit 130' INT TERM
 docker run --detach --name "$name" --privileged --volume "$root:/role:ro" --workdir /role "$tag"
-docker exec "$name" tests/checks.sh "$vars_file"
+docker exec "$name" tests/cases.sh "$vars_file"
