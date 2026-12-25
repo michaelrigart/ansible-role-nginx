@@ -75,7 +75,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.nginx, become: true }
+     - { role: michaelrigart.nginx, become: true }
 ```
 
 Upgrading
@@ -102,14 +102,14 @@ Tests
 -----
 
 `tests/lint.sh` checks the syntax and lints the role. It needs the packages in
-`tests/requirements-lint.txt`.
+`tests/requirements.txt`.
 
-`tests/converge.sh <image> [vars-file]` runs the role in a privileged Docker container with systemd
-and checks the result:
+`tests/run.sh <image>` runs the role in privileged Docker containers with systemd and checks the
+result, first with the distribution's nginx and then with the one from nginx.org:
 
 ```sh
-tests/converge.sh ubuntu:24.04
-tests/converge.sh debian:13 tests/repository.yml
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 License
