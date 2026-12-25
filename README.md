@@ -101,11 +101,13 @@ you set `nginx_repository` for nginx.org.
 Tests
 -----
 
-`tests/lint.sh` checks the syntax and lints the role. It needs the packages in
-`tests/requirements.txt`.
+Both scripts need the packages in `tests/requirements.txt`.
 
-`tests/run.sh <image>` runs the role in privileged Docker containers with systemd and checks the
-result, first with the distribution's nginx and then with the one from nginx.org:
+`tests/lint.sh` checks the syntax and lints the role with the settings that all roles share.
+
+`tests/run.sh <image>` lints the role with every default rule. Then it runs the role in privileged
+Docker containers with systemd and checks the result, first with the distribution's nginx and then with
+the one from nginx.org:
 
 ```sh
 tests/run.sh ubuntu:24.04

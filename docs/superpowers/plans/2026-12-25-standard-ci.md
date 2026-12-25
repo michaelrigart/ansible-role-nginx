@@ -19,6 +19,10 @@ step 4, signed in `609a894`
   `cases.sh` starts by checking that a refused run leaves nginx uninstalled. Today no failed job stops
   another, so the second scenario also runs when the first one fails.
 - `tests/repository.yml` holds variables, not a playbook, so it moves to `tests/vars/`.
+- Today's lint has no profile, so it runs every default rule. The shared `.ansible-lint` sets the profile
+  `production`, which leaves out `args`, `complexity`, `event-query`, `loop-var-prefix` and `run-once`.
+  That file has to be the same in all roles, so `run.sh` also runs today's command, without a settings
+  file.
 - The test image installs only ansible-core, with `tests/requirements.txt` as the constraints file, now
   that this file also pins ansible-lint and cryptography.
 
@@ -66,7 +70,8 @@ every check passes in both. An interrupt stops it at once. Without an image it p
 `usage: tests/run.sh <image>` and fails.
 
 - [x] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
-- [x] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
+- [x] **Step 2:** `run.sh` first runs `ansible-lint --strict --offline --config-file /dev/null` and
+  remembers a failure. It builds the image once. For no vars file and then for `tests/vars/repository.yml`
   it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A
   container that does not start, or cannot be removed, is a failure too and does not stop the other
   scenario. A trap removes the container when the script is interrupted or ends early.
@@ -76,7 +81,9 @@ every check passes in both. An interrupt stops it at once. Without an image it p
   for the distribution broken, the second scenario still starts and runs. An interrupt during the first
   scenario: exit 130, nothing more is started and no container of that run is left. With a stand-in for
   `docker` that fails or hangs on a chosen call: a failed start, check or removal in either scenario
-  gives a non-zero exit after both have run, and an interrupt in either gives 130 and a removal.
+  gives a non-zero exit after both have run, and an interrupt in either gives 130 and a removal. With a
+  mistyped module parameter in `tasks/package.yml`, or `strategy: free` in `tests/test.yml`, `lint.sh`
+  passes and `run.sh` fails.
 - [x] **Step 5:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
@@ -113,7 +120,7 @@ every check passes in both. An interrupt stops it at once. Without an image it p
 | Today | Where it runs now |
 |---|---|
 | Syntax check of `tests/test.yml` | `tests/lint.sh`, every playbook in `tests/` |
-| `ansible-lint --strict --offline` | the same through `.ansible-lint`, with the profile `production` |
+| `ansible-lint --strict --offline`, every default rule | both `role` jobs, the same command in `tests/run.sh`; `tests/lint.sh` runs the rules of the profile `production` |
 | No deprecation warning in either | the same |
 | `ubuntu:24.04` with the distribution's nginx | the `ubuntu:24.04` job, first scenario |
 | `ubuntu:24.04` with nginx.org | the `ubuntu:24.04` job, second scenario |

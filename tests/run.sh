@@ -16,11 +16,13 @@ scenario() {
     docker exec "$name" tests/cases.sh "$1"
 }
 
+failed=0
+ansible-lint --strict --offline --config-file /dev/null || failed=1
+
 docker build --quiet --tag "$tag" --build-arg "IMAGE=$image" tests
 trap 'docker rm --force --volumes "$name" >/dev/null' EXIT
 trap 'exit 130' INT TERM
 
-failed=0
 for vars_file in '' tests/vars/repository.yml; do
   echo "=== $image, ${vars_file:-without extra variables}"
   scenario "$vars_file" || failed=1
