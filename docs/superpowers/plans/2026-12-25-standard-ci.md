@@ -8,7 +8,7 @@ systemd image and runs `cases.sh` in a new container for each of the role's two 
 **Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 step 4, signed in `609a894`
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 **Execution:** in the line's own session. The tasks are small and each builds on the one before.
 
@@ -46,12 +46,12 @@ step 4, signed in `609a894`
 delete `tests/requirements-lint.txt`; move `tests/repository.yml` to `tests/vars/repository.yml`. The
 workflow still names the old paths until Task 3 replaces it; only the finished branch is pushed.
 
-- [ ] **Step 1:** Copy `tests/lint.sh`, `.ansible-lint` and `tests/requirements.txt` from aliases. With
+- [x] **Step 1:** Copy `tests/lint.sh`, `.ansible-lint` and `tests/requirements.txt` from aliases. With
   `repository.yml` still in place `tests/lint.sh` fails, because that file is not a playbook.
-- [ ] **Step 2:** Move `repository.yml` and delete `requirements-lint.txt`. In the `Dockerfile`, install
+- [x] **Step 2:** Move `repository.yml` and delete `requirements-lint.txt`. In the `Dockerfile`, install
   `--constraint /tmp/requirements.txt ansible-core`.
-- [ ] **Step 3:** `tests/lint.sh` passes with profile `production`. With a task without a name it fails.
-- [ ] **Step 4:** Commit: `Lint with the shared settings`
+- [x] **Step 3:** `tests/lint.sh` passes with profile `production`. With a task without a name it fails.
+- [x] **Step 4:** Commit: `Lint with the shared settings`
 
 ## Task 2: One entry point for the tests
 
@@ -62,20 +62,20 @@ workflow still names the old paths until Task 3 replaces it; only the finished b
 **Interfaces:** produces `tests/run.sh <image>`, which always runs both scenarios and exits 0 only when
 every check passes in both. An interrupt stops it at once. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
-- [ ] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
+- [x] **Step 1:** Rename both. `cases.sh [vars-file]` keeps its content byte for byte.
+- [x] **Step 2:** `run.sh` builds the image once. For no vars file and then for `tests/vars/repository.yml`
   it starts a container, runs `cases.sh` in it, remembers a failure and removes the container. A trap
   removes it when the script is interrupted or ends early.
-- [ ] **Step 3:** `tests/run.sh ubuntu:24.04` and `tests/run.sh debian:13`: `All checks passed.` twice each,
+- [x] **Step 3:** `tests/run.sh ubuntu:24.04` and `tests/run.sh debian:13`: `All checks passed.` twice each,
   exit 0. The container has ansible-core 2.21.7 and no ansible-lint.
-- [ ] **Step 4:** Break the origin check for nginx.org in `cases.sh`: the first scenario passes and `run.sh`
+- [x] **Step 4:** Break the origin check for nginx.org in `cases.sh`: the first scenario passes and `run.sh`
   exits non-zero. Break the one for the distribution instead: the first scenario fails, the second still
   ends with `All checks passed.`, and `run.sh` exits non-zero. Restore. Without an argument: usage,
   non-zero.
-- [ ] **Step 5:** Send an interrupt to `run.sh` and its children while `cases.sh` runs, once in each
+- [x] **Step 5:** Send an interrupt to `run.sh` and its children while `cases.sh` runs, once in each
   scenario: it exits 130 and starts nothing more. After every run of steps 3 to 5, no container of that
   run is left.
-- [ ] **Step 6:** Commit: `Run both scenarios from one test script`
+- [x] **Step 6:** Commit: `Run both scenarios from one test script`
 
 ## Task 3: Workflow, metadata and README
 
@@ -83,15 +83,16 @@ every check passes in both. An interrupt stops it at once. Without an image it p
 
 **Files:** modify `.github/workflows/ci.yml`, `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Copy `ci.yml` from aliases.
-- [ ] **Step 2:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. In the README, use
+- [x] **Step 1:** Copy `ci.yml` from aliases.
+- [x] **Step 2:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. In the README, use
   `michaelrigart.nginx` in the example and describe `tests/lint.sh` and `tests/run.sh <image>`.
-- [ ] **Step 3:** Galaxy's importer 0.4.45, in scratch, loads the role: name `nginx`, namespace
-  `michaelrigart`, no error. No tracked file outside `docs` names `MichaelRigart.`, `converge.sh`,
+- [x] **Step 3:** Galaxy's importer 0.4.45, in scratch, loads the role without an error or a lint warning,
+  with the namespace `michaelrigart` in its metadata. Galaxy's server takes the name `nginx` from the
+  repository's name. No tracked file outside `docs` names `MichaelRigart.`, `converge.sh`,
   `checks.sh` or `requirements-lint.txt`.
-- [ ] **Step 4:** `tests/lint.sh` passes, and the four shared files have the same git ids and modes as in
+- [x] **Step 4:** `tests/lint.sh` passes, and the four shared files have the same git ids and modes as in
   aliases.
-- [ ] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 4: On GitHub
 
