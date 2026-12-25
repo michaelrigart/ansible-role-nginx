@@ -23,7 +23,8 @@ step 4, signed in `609a894`
 - Today's lint has no profile, so it runs every default rule. The shared `.ansible-lint` sets the profile
   `production`, which leaves out `args`, `complexity`, `event-query`, `loop-var-prefix` and `run-once`.
   That file has to be the same in all roles, so `run.sh` also runs today's command, without a settings
-  file, and fails on a deprecation warning in its output, as today.
+  file, and fails on a deprecation warning in its output, as today. This is
+  [decision 2 of the spec](https://github.com/michaelrigart/ansible-role-aliases/blob/d231b8c/docs/superpowers/specs/2026-12-25-standard-ci-design.md#decisions-made-without-you).
 - The test image installs only ansible-core, with `tests/requirements.txt` as the constraints file, now
   that this file also pins ansible-lint and cryptography.
 
@@ -72,9 +73,10 @@ only when all of that passes. An interrupt stops it. Without an image it prints
 
 - [x] **Step 1:** Rename `checks.sh`, byte for byte. In `converge.sh <image> [vars-file]` only that name
   and the shell change (`bash`, like the other scripts on the host).
-- [x] **Step 2:** `run.sh` runs `ansible-lint --strict --offline --config-file /dev/null`, then
-  `converge.sh` without a vars file and with `tests/vars/repository.yml`. It remembers a failure and goes
-  on, as the independent jobs of today do.
+- [x] **Step 2:** `run.sh` runs `converge.sh` without a vars file and with `tests/vars/repository.yml`, then
+  `ansible-lint --strict --offline --config-file /dev/null` with `ANSIBLE_DEPRECATION_WARNINGS=true`. The
+  pattern of `lint.sh` in its output is a failure. The script remembers a failure and goes on, as the
+  independent jobs of today do.
 - [x] **Step 3:** With a stand-in for `docker` that fails or hangs on a chosen call: a failed build, start,
   check or removal in one scenario does not stop the other, and the exit is non-zero. An interrupt in
   either scenario gives 130, starts nothing more and leaves no container. A failed lint and a deprecation

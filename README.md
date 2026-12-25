@@ -105,9 +105,9 @@ Both scripts need the packages in `tests/requirements.txt`.
 
 `tests/lint.sh` checks the syntax and lints the role with the settings that all roles share.
 
-`tests/run.sh <image>` lints the role with every default rule. Then it runs the role in privileged
-Docker containers with systemd and checks the result, first with the distribution's nginx and then with
-the one from nginx.org:
+`tests/run.sh <image>` runs the role in privileged Docker containers with systemd and checks the
+result, first with the distribution's nginx and then with the one from nginx.org. Then it lints the role
+with every default rule:
 
 ```sh
 tests/run.sh ubuntu:24.04
